@@ -4,7 +4,7 @@
  * Safe to re-run: uses upserts keyed on natural keys (email / serial_number).
  * Demo passwords are hashed with bcrypt.
  *
- * Demo accounts (password for all = "Password123!"):
+ * Demo accounts (password for all = "Celia2024" — see DEMO_PASSWORD below):
  *   admin@tzw.com      → admin
  *   inspector@tzw.com  → inspector
  *   user@tzw.com       → user
@@ -142,7 +142,7 @@ async function main() {
   );
   console.log('  ✓ notifications');
 
-  console.log('• Seed complete. Demo login: admin@tzw.com / Password123!');
+  console.log(`• Seed complete. Demo login: admin@tzw.com / ${DEMO_PASSWORD}`);
   await client.end();
 }
 

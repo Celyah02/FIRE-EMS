@@ -5,11 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Alert, Field } from '@/components/ui';
+import { Alert, Field, PasswordInput } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { nameError, emailError, strongPassword, firstError } from '@/lib/validation';
 
 export default function RegisterPage() {
   const { login } = useAuth();
   const router = useRouter();
+  const toast = useToast();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -17,21 +20,32 @@ export default function RegisterPage() {
 
   async function onSubmit(e) {
     e.preventDefault();
-    setError(''); setBusy(true);
+    setError('');
+    const v = firstError(
+      nameError(form.firstName, 'First name'),
+      nameError(form.lastName, 'Last name'),
+      emailError(form.email),
+      strongPassword(form.password) && `Password: ${strongPassword(form.password)}`,
+    );
+    if (v) { setError(v); toast.error(v); return; }
+    setBusy(true);
     try {
       // 1. Register the account
       await api.post('/auth/register', form);
-      
+
       // 2. Auto-login immediately after successful registration
       const user = await login(form.email, form.password);
       if (!user) {
         throw new Error('Auto-login failed. Please try logging in manually.');
       }
-      
+
       // 3. Redirect to dashboard
+      toast.success(`Account created. Welcome, ${user.firstName}!`);
       router.push('/dashboard');
     } catch (err) {
-      setError(err.details ? `${err.message}: ${Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ')}` : err.message);
+      const msg = err.details ? `${err.message}: ${Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ')}` : err.message;
+      setError(msg);
+      toast.error(msg || 'Registration failed');
     } finally {
       setBusy(false);
     }
@@ -69,7 +83,7 @@ export default function RegisterPage() {
             </Field>
           </div>
           <Field label="Email"><input className="input" type="email" value={form.email} onChange={set('email')} required maxLength={255} /></Field>
-          <Field label="Password"><input className="input" type="password" value={form.password} onChange={set('password')} required minLength={8} /></Field>
+          <Field label="Password"><PasswordInput value={form.password} onChange={set('password')} required minLength={8} /></Field>
           <p className="text-xs text-slate-400">Min 8 characters, including uppercase, lowercase, a number, and a special character.</p>
           <button className="btn-primary w-full" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
         </form>

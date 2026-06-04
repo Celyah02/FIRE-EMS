@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { authenticate, requireRole } = require('@fems/shared');
+const { authenticate, requireRole, requireUuidParam } = require('@fems/shared');
 const { authRateLimitMiddleware } = require('@fems/shared/rateLimiter');
 const auth = require('./authController');
 const users = require('./userController');
@@ -36,8 +36,8 @@ router.post('/users/me/change-password', authenticate, users.changePassword);
 
 router.get('/users', authenticate, requireRole('admin'), users.listUsers);
 router.post('/users', authenticate, requireRole('admin'), users.createUser);
-router.get('/users/:id', authenticate, requireRole('admin'), users.getUser);
-router.patch('/users/:id', authenticate, requireRole('admin'), users.updateUser);
-router.delete('/users/:id', authenticate, requireRole('admin'), users.deleteUser);
+router.get('/users/:id', authenticate, requireRole('admin'), requireUuidParam('id'), users.getUser);
+router.patch('/users/:id', authenticate, requireRole('admin'), requireUuidParam('id'), users.updateUser);
+router.delete('/users/:id', authenticate, requireRole('admin'), requireUuidParam('id'), users.deleteUser);
 
 module.exports = router;

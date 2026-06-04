@@ -24,7 +24,7 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": "{{baseUrl}}/auth/register",
-            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test@tzw.com\",\n  \"password\": \"Password123!\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test@tzw.com\",\n  \"password\": \"Celia2024!\"\n}" }
           }
         },
         {
@@ -47,7 +47,7 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "url": "{{baseUrl}}/auth/login",
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@tzw.com\",\n  \"password\": \"Password123!\"\n}" }
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@tzw.com\",\n  \"password\": \"Celia2024\"\n}" }
           }
         },
         {
@@ -84,7 +84,7 @@
       "item": [
         { "name": "Get my profile", "request": { "method": "GET", "url": "{{baseUrl}}/users/me" } },
         { "name": "Update my profile", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/users/me", "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Ada\"\n}" } } },
-        { "name": "Change password", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/users/me/change-password", "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"Password123!\",\n  \"newPassword\": \"Password456!\"\n}" } } },
+        { "name": "Change password", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/users/me/change-password", "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"Celia2024\",\n  \"newPassword\": \"Celia2025!\"\n}" } } },
         { "name": "List users (admin)", "request": { "method": "GET", "url": "{{baseUrl}}/users" } }
       ]
     },

@@ -3,10 +3,13 @@
 import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Field, Alert, StatusBadge } from '@/components/ui';
+import { Field, Alert, StatusBadge, PasswordInput } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { nameError, emailError, strongPassword, firstError } from '@/lib/validation';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
+  const toast = useToast();
   const [profile, setProfile] = useState({ firstName: user.firstName, lastName: user.lastName, email: user.email });
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
   const [pMsg, setPMsg] = useState(''); const [pErr, setPErr] = useState('');
@@ -14,14 +17,21 @@ export default function ProfilePage() {
 
   async function saveProfile(e) {
     e.preventDefault(); setPMsg(''); setPErr('');
-    try { await api.patch('/users/me', profile); await refreshUser(); setPMsg('Profile updated.'); }
-    catch (err) { setPErr(err.message); }
+    const v = firstError(nameError(profile.firstName, 'First name'), nameError(profile.lastName, 'Last name'), emailError(profile.email));
+    if (v) { setPErr(v); toast.error(v); return; }
+    try { await api.patch('/users/me', profile); await refreshUser(); setPMsg('Profile updated.'); toast.success('Profile updated.'); }
+    catch (err) { setPErr(err.message); toast.error(err.message); }
   }
 
   async function changePassword(e) {
     e.preventDefault(); setWMsg(''); setWErr('');
-    try { await api.post('/users/me/change-password', pw); setPw({ currentPassword: '', newPassword: '' }); setWMsg('Password changed.'); }
-    catch (err) { setWErr(err.message); }
+    const v = firstError(
+      !pw.currentPassword && 'Current password is required.',
+      strongPassword(pw.newPassword) && `New password: ${strongPassword(pw.newPassword)}`,
+    );
+    if (v) { setWErr(v); toast.error(v); return; }
+    try { await api.post('/users/me/change-password', pw); setPw({ currentPassword: '', newPassword: '' }); setWMsg('Password changed.'); toast.success('Password changed.'); }
+    catch (err) { setWErr(err.message); toast.error(err.message); }
   }
 
   return (
@@ -59,8 +69,8 @@ export default function ProfilePage() {
         <h2 className="font-semibold">Change password</h2>
         <Alert kind="success">{wMsg}</Alert>
         <Alert>{wErr}</Alert>
-        <Field label="Current password"><input className="input" type="password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} required /></Field>
-        <Field label="New password"><input className="input" type="password" value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} required minLength={8} /></Field>
+        <Field label="Current password"><PasswordInput value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} required /></Field>
+        <Field label="New password"><PasswordInput value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} required minLength={8} /></Field>
         <p className="text-xs text-slate-400">Min 8 characters, including uppercase, lowercase, a number, and a special character.</p>
         <div><button className="btn-primary">Change password</button></div>
       </form>

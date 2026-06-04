@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { api } from '@/lib/api';
 import { StatusBadge } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: '📊', roles: ['admin', 'inspector', 'user'] },
@@ -66,6 +67,12 @@ export default function AppShell({ children }) {
   const { user, loading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const toast = useToast();
+
+  async function handleLogout() {
+    await logout();
+    toast.info('You have been signed out.');
+  }
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
@@ -116,7 +123,7 @@ export default function AppShell({ children }) {
                 <div className="text-xs"><StatusBadge value={user.role} /></div>
               </div>
             </div>
-            <button className="btn-secondary py-1.5" onClick={logout}>Logout</button>
+            <button className="btn-secondary py-1.5" onClick={handleLogout}>Logout</button>
           </div>
         </header>
 

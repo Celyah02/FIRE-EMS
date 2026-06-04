@@ -36,12 +36,12 @@ curl -s http://localhost:8080/health
 # Login as admin → capture token
 TOKEN=$(curl -s -X POST $BASE/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@tzw.com","password":"Password123!"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+  -d '{"email":"admin@tzw.com","password":"Celia2024"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
 echo "token: ${TOKEN:0:20}..."
 
 # Register a new user
 curl -s -X POST $BASE/auth/register -H "Content-Type: application/json" \
-  -d '{"firstName":"Test","lastName":"User","email":"test@tzw.com","password":"Password123!"}'
+  -d '{"firstName":"Test","lastName":"User","email":"test@tzw.com","password":"Celia2024!"}'
 
 # List extinguishers (auth required)
 curl -s $BASE/extinguishers -H "Authorization: Bearer $TOKEN"

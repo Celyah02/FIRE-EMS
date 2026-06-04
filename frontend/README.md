@@ -47,4 +47,4 @@ admin-only and additionally guards on the client.
 
 ## Demo accounts
 
-`admin@tzw.com` · `inspector@tzw.com` · `user@tzw.com` — password `Password123!`.
+`admin@tzw.com` · `inspector@tzw.com` · `user@tzw.com` — password `Celia2024`.

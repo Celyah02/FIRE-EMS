@@ -37,7 +37,7 @@ const create = asyncHandler(async (req, res) => {
   const { rows } = await query(
     `INSERT INTO fire_extinguishers
        (serial_number, location, type, size, installation_date, expiry_date, status, created_by)
-     VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7,'active'),$8) RETURNING *`,
+     VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7,'active')::extinguisher_status,$8) RETURNING *`,
     [data.serialNumber, data.location, data.type, data.size,
      data.installationDate, data.expiryDate, data.status || null, req.user.id]
   );

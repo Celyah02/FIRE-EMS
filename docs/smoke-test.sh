@@ -11,7 +11,7 @@ echo "Gateway health:"; curl -s "${BASE%/api}/health"; echo
 
 echo "Auth:"
 TOKEN=$(curl -s -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
-  -d '{"email":"admin@tzw.com","password":"Password123!"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+  -d '{"email":"admin@tzw.com","password":"Celia2024"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
 [ -n "$TOKEN" ] && echo "  ✓ admin login" && pass=$((pass+1)) || { echo "  ✗ admin login"; fail=$((fail+1)); }
 AUTH=(-H "Authorization: Bearer $TOKEN")
 
@@ -27,7 +27,7 @@ chk 200 "$(code "${AUTH[@]}" "$BASE/reports/compliance/export?format=pdf")" "pdf
 
 echo "RBAC:"
 UTOK=$(curl -s -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
-  -d '{"email":"user@tzw.com","password":"Password123!"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+  -d '{"email":"user@tzw.com","password":"Celia2024"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
 chk 403 "$(code -H "Authorization: Bearer $UTOK" "$BASE/users")" "user → admin route → 403"
 
 echo

@@ -4,9 +4,12 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { StatusBadge, Spinner, EmptyState, Modal, Field, Alert } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { required, firstError } from '@/lib/validation';
 
 export default function InspectionsPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const canComplete = ['admin', 'inspector'].includes(user.role);
 
   const [items, setItems] = useState(null);
@@ -29,13 +32,18 @@ export default function InspectionsPage() {
   useEffect(() => { api.get('/extinguishers').then((r) => setExts(r.extinguishers)).catch(() => {}); }, []);
 
   async function schedule(e) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault(); setError('');
+    const v = firstError(required(form.extinguisherId, 'Extinguisher'), required(form.scheduledDate, 'Date'));
+    if (v) { setError(v); toast.error(v); return; }
+    setBusy(true);
     try {
       await api.post('/inspections', form);
+      toast.success('Inspection scheduled.');
       setScheduleModal(false); setForm({ extinguisherId: '', scheduledDate: '', scheduledTime: '', notes: '' });
       load();
     } catch (err) {
-      setError(err.details ? Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ') : err.message);
+      const msg = err.details ? Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ') : err.message;
+      setError(msg); toast.error(msg);
     } finally { setBusy(false); }
   }
 
@@ -43,9 +51,10 @@ export default function InspectionsPage() {
     e.preventDefault(); setBusy(true); setError('');
     try {
       await api.post(`/inspections/${completeModal.id}/complete`, result);
+      toast.success(`Inspection completed (${result.result.replace('_', ' ')}).`);
       setCompleteModal(null); setResult({ result: 'pass', notes: '' });
       load();
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+    } catch (err) { setError(err.message); toast.error(err.message); } finally { setBusy(false); }
   }
 
   return (

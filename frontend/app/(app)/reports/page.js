@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { Spinner, StatusBadge } from '@/components/ui';
+import { useToast } from '@/components/Toast';
 
 const TABS = [
   { key: 'inventory', label: 'Inventory' },
@@ -31,6 +32,7 @@ function Table({ rows }) {
 }
 
 export default function ReportsPage() {
+  const toast = useToast();
   const [tab, setTab] = useState('inventory');
   const [data, setData] = useState(null);
 
@@ -39,8 +41,13 @@ export default function ReportsPage() {
     api.get(`/reports/${tab}`).then(setData).catch(() => setData({ error: true }));
   }, [tab]);
 
-  function exportFile(format) {
-    api.download(`/reports/${tab}/export?format=${format}`, `${tab}_report.${format}`).catch((e) => alert(e.message));
+  async function exportFile(format) {
+    try {
+      await api.download(`/reports/${tab}/export?format=${format}`, `${tab}_report.${format}`);
+      toast.success(`${tab} report exported as ${format.toUpperCase()}.`);
+    } catch (e) {
+      toast.error(e.message || 'Export failed');
+    }
   }
 
   return (

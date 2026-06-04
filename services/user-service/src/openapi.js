@@ -64,7 +64,7 @@ module.exports = {
             properties: {
               firstName: { type: 'string' }, lastName: { type: 'string' },
               email: { type: 'string', format: 'email' },
-              password: { type: 'string', example: 'Password123!' },
+              password: { type: 'string', example: 'Celia2024!' },
             },
           } } },
         },

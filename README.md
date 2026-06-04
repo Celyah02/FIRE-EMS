@@ -105,7 +105,7 @@ user@tzw.com
 Default password:
 
 ```text
-Password123!
+Celia2024
 ```
 
 ### 5. Start the backend

@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { Alert, Field } from '@/components/ui';
+import { Alert, Field, PasswordInput } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { emailError, strongPassword, firstError } from '@/lib/validation';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -11,24 +13,34 @@ export default function ForgotPasswordPage() {
   const [newPassword, setNewPassword] = useState('');
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const toast = useToast();
 
   async function requestToken(e) {
     e.preventDefault();
     setError(''); setMsg('');
+    const v = emailError(email);
+    if (v) { setError(v); toast.error(v); return; }
     try {
       const res = await api.post('/auth/forgot-password', { email });
       setMsg('Reset token issued.');
+      toast.success('Reset token issued. Check your email (or use the token shown).');
       if (res.resetToken) setToken(res.resetToken); // demo convenience
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(err.message); toast.error(err.message); }
   }
 
   async function resetPassword(e) {
     e.preventDefault();
     setError(''); setMsg('');
+    const v = firstError(
+      !token && 'Reset token is required.',
+      strongPassword(newPassword) && `Password: ${strongPassword(newPassword)}`,
+    );
+    if (v) { setError(v); toast.error(v); return; }
     try {
       await api.post('/auth/reset-password', { token, newPassword });
       setMsg('Password reset! You can now sign in.');
-    } catch (err) { setError(err.message); }
+      toast.success('Password reset! You can now sign in.');
+    } catch (err) { setError(err.message); toast.error(err.message); }
   }
 
   return (
@@ -47,7 +59,7 @@ export default function ForgotPasswordPage() {
 
           <form onSubmit={resetPassword} className="space-y-3 border-t border-slate-200 pt-6">
             <Field label="Reset token"><input className="input" value={token} onChange={(e) => setToken(e.target.value)} required /></Field>
-            <Field label="New password"><input className="input" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required /></Field>
+            <Field label="New password"><PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required /></Field>
             <button className="btn-primary w-full">Set new password</button>
           </form>
         </div>

@@ -4,7 +4,9 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { StatusBadge, Spinner, EmptyState, Modal, Field, Alert } from '@/components/ui';
+import { StatusBadge, Spinner, EmptyState, Modal, Field, Alert, PasswordInput } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { nameError, emailError, strongPassword, firstError } from '@/lib/validation';
 
 const ROLES = ['admin', 'inspector', 'user'];
 const empty = { firstName: '', lastName: '', email: '', password: '', role: 'user' };
@@ -12,6 +14,7 @@ const empty = { firstName: '', lastName: '', email: '', password: '', role: 'use
 export default function UsersPage() {
   const { user } = useAuth();
   const router = useRouter();
+  const toast = useToast();
   const [items, setItems] = useState(null);
   const [modal, setModal] = useState(null); // { mode, id }
   const [form, setForm] = useState(empty);
@@ -32,19 +35,30 @@ export default function UsersPage() {
   function openEdit(u) { setForm({ firstName: u.firstName, lastName: u.lastName, role: u.role, isActive: u.isActive }); setError(''); setModal({ mode: 'edit', id: u.id }); }
 
   async function save(e) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault(); setError('');
+    const v = firstError(
+      nameError(form.firstName, 'First name'),
+      nameError(form.lastName, 'Last name'),
+      modal.mode === 'create' && emailError(form.email),
+      modal.mode === 'create' && strongPassword(form.password) && `Password: ${strongPassword(form.password)}`,
+    );
+    if (v) { setError(v); toast.error(v); return; }
+    setBusy(true);
     try {
       if (modal.mode === 'create') await api.post('/users', form);
       else await api.patch(`/users/${modal.id}`, { firstName: form.firstName, lastName: form.lastName, role: form.role, isActive: form.isActive });
+      toast.success(`User ${modal.mode === 'create' ? 'created' : 'updated'}.`);
       setModal(null); load();
     } catch (err) {
-      setError(err.details ? Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ') : err.message);
+      const msg = err.details ? Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ') : err.message;
+      setError(msg); toast.error(msg);
     } finally { setBusy(false); }
   }
 
   async function remove(u) {
     if (!confirm(`Delete user ${u.email}?`)) return;
-    try { await api.del(`/users/${u.id}`); load(); } catch (err) { alert(err.message); }
+    try { await api.del(`/users/${u.id}`); toast.success(`User ${u.email} deleted.`); load(); }
+    catch (err) { toast.error(err.message); }
   }
 
   return (
@@ -97,7 +111,7 @@ export default function UsersPage() {
           {modal?.mode === 'create' && (
             <>
               <Field label="Email"><input className="input" type="email" value={form.email} onChange={set('email')} required maxLength={255} /></Field>
-              <Field label="Password"><input className="input" type="password" value={form.password} onChange={set('password')} required minLength={8} /></Field>
+              <Field label="Password"><PasswordInput value={form.password} onChange={set('password')} required minLength={8} /></Field>
             </>
           )}
           <Field label="Role"><select className="input" value={form.role} onChange={set('role')}>{ROLES.map((r) => <option key={r} value={r}>{r}</option>)}</select></Field>

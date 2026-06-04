@@ -4,24 +4,32 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { Alert, Field } from '@/components/ui';
+import { Alert, Field, PasswordInput } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { emailError, required, firstError } from '@/lib/validation';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState('admin@tzw.com');
-  const [password, setPassword] = useState('Password123!');
+  const toast = useToast();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e) {
     e.preventDefault();
-    setError(''); setBusy(true);
+    setError('');
+    const v = firstError(emailError(email), required(password, 'Password'));
+    if (v) { setError(v); toast.error(v); return; }
+    setBusy(true);
     try {
-      await login(email, password);
+      const user = await login(email, password);
+      toast.success(`Welcome back, ${user.firstName}!`);
       router.push('/dashboard');
     } catch (err) {
       setError(err.message);
+      toast.error(err.message || 'Login failed');
     } finally {
       setBusy(false);
     }
@@ -41,17 +49,13 @@ export default function LoginPage() {
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </Field>
           <Field label="Password">
-            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required />
           </Field>
           <button className="btn-primary w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
         <div className="mt-4 flex justify-between text-sm">
           <Link className="text-brand-600 hover:underline" href="/forgot-password">Forgot password?</Link>
           <Link className="text-brand-600 hover:underline" href="/register">Create account</Link>
-        </div>
-        <div className="mt-6 rounded-md bg-slate-50 p-3 text-xs text-slate-500">
-          <p className="font-medium text-slate-600">Demo accounts (password: Password123!)</p>
-          <p>admin@tzw.com · inspector@tzw.com · user@tzw.com</p>
         </div>
       </div>
     </div>

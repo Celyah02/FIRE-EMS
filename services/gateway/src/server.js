@@ -34,6 +34,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const { createProxyMiddleware } = require('http-proxy-middleware');
+const swaggerUi = require('swagger-ui-express');
+const openapiSpec = require('./openapi');
 
 const app = express();
 
@@ -93,15 +95,41 @@ app.get('/', (_req, res) =>
   res.json({
     name: 'TZW Fire Extinguisher Management System — API Gateway',
     docs: {
-      users: '/api/users/docs (proxied) — or http://localhost:4001/docs',
-      extinguishers: 'http://localhost:4002/docs',
-      inspections: 'http://localhost:4003/docs',
-      reports: 'http://localhost:4004/docs',
-      notifications: 'http://localhost:4005/docs',
+      unified: 'http://localhost:8080/docs  (all services in one Swagger UI)',
+      openapiJson: 'http://localhost:8080/openapi.json',
+      perService: {
+        users: 'http://localhost:4001/docs',
+        extinguishers: 'http://localhost:4002/docs',
+        inspections: 'http://localhost:4003/docs',
+        reports: 'http://localhost:4004/docs',
+        notifications: 'http://localhost:4005/docs',
+      },
     },
     routes: ROUTES.map(([p, t]) => ({ prefix: p, upstream: t })),
   })
 );
+
+// GET /api — API index. Lists every routable service prefix in one place so the
+// base API URL returns something useful instead of a 404. Registered BEFORE the
+// proxy loop so it is not forwarded upstream.
+app.get('/api', (_req, res) =>
+  res.json({
+    message: 'FEMS API Gateway. All service routes are mounted under /api/*.',
+    services: ROUTES.map(([prefix, upstream]) => ({ prefix, upstream })),
+    auth: 'POST /api/auth/login to obtain a token, then send "Authorization: Bearer <token>" on protected routes.',
+    health: '/health',
+  })
+);
+
+// ============================================================================
+// Unified API Documentation (Swagger UI)
+// ============================================================================
+// Aggregates every microservice's OpenAPI spec into one Swagger UI so all
+// endpoints are documented in a single place. Mounted BEFORE the proxy loop so
+// these paths are served by the gateway itself rather than forwarded upstream.
+
+app.get('/openapi.json', (_req, res) => res.json(openapiSpec));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, { customSiteTitle: 'FEMS API — Unified Docs' }));
 
 // ============================================================================
 // Request Proxying to Microservices

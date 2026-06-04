@@ -141,6 +141,22 @@ function validateQuery(query, schema) {
   return validateBody(query || {}, schema);
 }
 
+/**
+ * Express middleware factory: rejects a request with a clean 400 when a route
+ * parameter is not a valid UUID. Without this, a bad id (e.g. "3") reaches
+ * Postgres and surfaces as a confusing "invalid input syntax for type uuid"
+ * error. Usage:  router.delete('/users/:id', requireUuidParam('id'), handler)
+ */
+function requireUuidParam(name = 'id') {
+  return (req, _res, next) => {
+    const value = req.params[name];
+    if (!isUuid(value)) {
+      return next(ApiError.badRequest(`Invalid ${name}: must be a valid UUID`));
+    }
+    next();
+  };
+}
+
 module.exports = {
   isEmail,
   isNonEmpty,
@@ -149,4 +165,5 @@ module.exports = {
   isStrongPassword,
   validateBody,
   validateQuery,
+  requireUuidParam,
 };

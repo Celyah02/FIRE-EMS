@@ -25,9 +25,9 @@ This manual covers day-to-day use of the FEMS web application.
 ### Demo accounts
 | Email | Password | Role |
 |---|---|---|
-| `admin@tzw.com` | `Password123!` | admin |
-| `inspector@tzw.com` | `Password123!` | inspector |
-| `user@tzw.com` | `Password123!` | user |
+| `admin@tzw.com` | `Celia2024` | admin |
+| `inspector@tzw.com` | `Celia2024` | inspector |
+| `user@tzw.com` | `Celia2024` | user |
 
 ### Forgot password
 1. On the Login page click **Forgot password**.

@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { StatusBadge, Spinner, EmptyState, Modal, Field, Alert } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { serialError, required, firstError } from '@/lib/validation';
 
 const TYPES = ['water', 'co2', 'foam', 'dry_chemical'];
 const SIZES = ['2.5lb', '5lb', '9lb', '12lb'];
@@ -13,6 +15,7 @@ const empty = { serialNumber: '', location: '', type: 'co2', size: '5lb', instal
 
 export default function ExtinguishersPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const canEdit = ['admin', 'inspector'].includes(user.role);
   const canDelete = user.role === 'admin';
 
@@ -45,20 +48,32 @@ export default function ExtinguishersPage() {
 
   async function save(e) {
     e.preventDefault();
-    setBusy(true); setError('');
+    setError('');
+    const v = firstError(
+      serialError(form.serialNumber),
+      required(form.location, 'Location'),
+      required(form.installationDate, 'Installation date'),
+      required(form.expiryDate, 'Expiry date'),
+      form.installationDate && form.expiryDate && new Date(form.expiryDate) < new Date(form.installationDate)
+        && 'Expiry date must be on or after the installation date.',
+    );
+    if (v) { setError(v); toast.error(v); return; }
+    setBusy(true);
     try {
       if (modal.mode === 'create') await api.post('/extinguishers', form);
       else await api.patch(`/extinguishers/${modal.id}`, form);
+      toast.success(`Extinguisher ${form.serialNumber} ${modal.mode === 'create' ? 'created' : 'updated'}.`);
       setModal(null); load();
     } catch (err) {
-      setError(err.details ? Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ') : err.message);
+      const msg = err.details ? Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ') : err.message;
+      setError(msg); toast.error(msg);
     } finally { setBusy(false); }
   }
 
   async function remove(x) {
     if (!confirm(`Delete extinguisher ${x.serialNumber}?`)) return;
-    try { await api.del(`/extinguishers/${x.id}`); load(); }
-    catch (err) { alert(err.message); }
+    try { await api.del(`/extinguishers/${x.id}`); toast.success(`Extinguisher ${x.serialNumber} deleted.`); load(); }
+    catch (err) { toast.error(err.message); }
   }
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });

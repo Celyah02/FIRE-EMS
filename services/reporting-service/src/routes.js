@@ -1,5 +1,5 @@
 const { Router } = require('express');
-const { authenticate } = require('@fems/shared');
+const { authenticate, requireUuidParam } = require('@fems/shared');
 const c = require('./controller');
 
 const router = Router();
@@ -28,9 +28,9 @@ router.get('/reports/:type/export', authenticate, c.exportReport);
 router.get('/reports/stored', authenticate, c.listStoredReports);
 
 // GET /reports/stored/:id — retrieve a specific stored report by ID
-router.get('/reports/stored/:id', authenticate, c.getStoredReport);
+router.get('/reports/stored/:id', authenticate, requireUuidParam('id'), c.getStoredReport);
 
 // DELETE /reports/stored/:id — delete a stored report
-router.delete('/reports/stored/:id', authenticate, c.deleteStoredReport);
+router.delete('/reports/stored/:id', authenticate, requireUuidParam('id'), c.deleteStoredReport);
 
 module.exports = router;

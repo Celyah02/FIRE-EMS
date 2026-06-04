@@ -4,9 +4,12 @@ import { useEffect, useState, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Spinner, EmptyState, Modal, Field, Alert } from '@/components/ui';
+import { useToast } from '@/components/Toast';
+import { required, firstError } from '@/lib/validation';
 
 export default function MaintenancePage() {
   const { user } = useAuth();
+  const toast = useToast();
   const canLog = ['admin', 'inspector'].includes(user.role);
 
   const [items, setItems] = useState(null);
@@ -27,14 +30,23 @@ export default function MaintenancePage() {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   async function save(e) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault(); setError('');
+    const v = firstError(
+      required(form.extinguisherId, 'Extinguisher'),
+      required(form.actionTaken, 'Action taken'),
+      required(form.maintenanceDate, 'Date'),
+    );
+    if (v) { setError(v); toast.error(v); return; }
+    setBusy(true);
     try {
       await api.post('/maintenance', form);
+      toast.success('Maintenance activity logged.');
       setModal(false);
       setForm({ extinguisherId: '', actionTaken: '', maintenanceDate: '', issuesIdentified: '', notes: '', recommendations: '' });
       load();
     } catch (err) {
-      setError(err.details ? Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ') : err.message);
+      const msg = err.details ? Object.entries(err.details).map(([k, v]) => `${k} ${v}`).join(', ') : err.message;
+      setError(msg); toast.error(msg);
     } finally { setBusy(false); }
   }
 
